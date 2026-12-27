@@ -1,5 +1,5 @@
 import "./site.js";
-import { portfolioItems, categoryLabels, appPlatformLabels, siteConfig, readPortfolioSearchState, portfolioSearchParams } from "./portfolio-data.js";
+import { portfolioItems, categoryLabels, appPlatformLabels, getStoreLinks, siteConfig, readPortfolioSearchState, portfolioSearchParams } from "./portfolio-data.js";
 import { isMobileDevice, openTossQrDialog, setupTossQrDialog } from "./toss-qr.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
@@ -48,11 +48,27 @@ if (!project) {
   const isToss = project.appPlatform === "toss" && Boolean(project.qrCodeUrl);
   detail.classList.toggle("has-qr", isToss);
   const launch = document.getElementById("project-launch");
-  launch.href = project.linkHref;
+  const storeLinks = getStoreLinks(project);
+  launch.href = storeLinks[0]?.href ?? project.linkHref;
   document.getElementById("project-launch-label").textContent = isToss ? "토스에서 열기" : project.category === "lecture" ? "강의 열기" : project.category === "game" ? "게임 플레이" : "서비스 열기";
   document.getElementById("project-launch-note").textContent = isToss
     ? "휴대폰에서는 토스 앱으로 연결되고, PC에서는 QR 코드를 안내해요."
     : project.category === "lecture" ? "새 창에서 강의 페이지로 연결됩니다." : project.category === "game" ? "새 창에서 게임이 열립니다. 게임 화면의 조작 안내를 확인해 주세요." : "새 창에서 웹 서비스로 연결됩니다.";
+  if (storeLinks.length) {
+    document.getElementById("project-launch-label").textContent = `${storeLinks[0].label}에서 받기`;
+    launch.after(...storeLinks.slice(1).map(({ label, href }) => {
+      const storeLaunch = launch.cloneNode(true);
+      storeLaunch.removeAttribute("id");
+      const storeLabel = storeLaunch.querySelector("#project-launch-label");
+      storeLabel.removeAttribute("id");
+      storeLabel.textContent = `${label}에서 받기`;
+      storeLaunch.href = href;
+      return storeLaunch;
+    }));
+    document.getElementById("project-launch-note").textContent = storeLinks.length > 1
+      ? "iPhone은 App Store, Android는 Play Store에서 받을 수 있어요."
+      : storeLinks[0].store === "appstore" ? "iPhone에서 이용할 수 있어요. 새 창에서 App Store로 연결됩니다." : "Android에서 이용할 수 있어요. 새 창에서 Play Store로 연결됩니다.";
+  }
   if (isToss) {
     const qr = document.getElementById("project-qr");
     qr.src = project.qrCodeUrl;

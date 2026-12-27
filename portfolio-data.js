@@ -75,6 +75,24 @@ export const portfolioItems = [
     qrCodeUrl: "assets/qr-pass-qr.png",
   },
   {
+    category: "app",
+    id: "k-piece",
+    appCategory: "여행",
+    tags: ["여행", "퀴즈", "한국", "사진", "관광지", "탐험"],
+    searchKeywords: ["케이피스", "kpiece", "k piece", "한국 여행", "국내 여행", "여행지 추천", "숨은 명소", "숨은 절경", "가볼 만한 곳", "사진 보고 장소 맞히기", "장소 추리", "관광 퀴즈", "역사 퀴즈", "문화 퀴즈", "지리 퀴즈", "문화유산", "방문 후기", "korea travel", "travel quiz"],
+    features: ["이름이 가려진 풍경 사진으로 한국의 숨은 장소 탐험", "역사·문화·자연 퀴즈로 단서를 모아 장소 추리", "발견한 장소와 탐험 기록을 컬렉션으로 보관", "랭킹과 레벨, 정답을 맞힌 탐험가들의 장소별 커뮤니티"],
+    title: "K-PIECE",
+    description:
+      "사진 한 장에서 시작하는 한국 여행 탐험 앱입니다. 장소 이름이 가려진 풍경을 관찰하고 역사, 문화, 지리 퀴즈로 단서를 모아 사진 속 장소를 추리해 보세요. 발견한 장소는 탐험 기록으로 남고, 정답을 맞힌 탐험가들과 별점과 한 줄 평, 사진으로 방문 후기를 나눌 수 있어요.",
+    // Fill in appstore once the iOS review is approved: the App Store button and
+    // the platform label appear on every page from this one value.
+    storeLinks: {
+      appstore: null,
+      playstore: "https://play.google.com/store/apps/details?id=com.kpiece.app",
+    },
+    thumbnailUrl: "assets/k-piece-app-icon-600.png",
+  },
+  {
     category: "web",
     id: "beacon-port",
     tags: ["이력서", "경력", "커리어", "취업", "이직", "공유"],
@@ -263,6 +281,7 @@ const displayOrder = [
   "qr-pass",
   "beacon-port",
   "wedding-money",
+  "k-piece",
   "fitpocket",
   "watermelon-inspector",
   "big5-ocean",
@@ -291,6 +310,20 @@ export const appPlatformLabels = {
   playstore: "Play Store",
   multiplatform: "App Store · Play Store",
 };
+
+// Apps published on the App Store or Play Store list their URLs in storeLinks.
+// Stores without a URL are skipped, so an app can launch on one store first.
+export function getStoreLinks(item) {
+  return ["appstore", "playstore"].flatMap((store) => {
+    const href = item.storeLinks?.[store];
+    return href ? [{ store, label: appPlatformLabels[store], href }] : [];
+  });
+}
+
+for (const item of portfolioItems) {
+  const stores = getStoreLinks(item);
+  if (stores.length) item.appPlatform = stores.length > 1 ? "multiplatform" : stores[0].store;
+}
 
 export const portfolioLinkLabels = {
   app: "OPEN IN TOSS ",

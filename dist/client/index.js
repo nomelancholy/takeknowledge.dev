@@ -1,6 +1,6 @@
 import "./site.js";
 import "./profile.js";
-import { portfolioDisplayItems, categoryLabels, appPlatformLabels, portfolioLinkLabels, getProjectDetailHref } from "./portfolio-data.js";
+import { portfolioDisplayItems, categoryLabels, appPlatformLabels, portfolioLinkLabels, getStoreLinks, getProjectDetailHref } from "./portfolio-data.js";
 import { isMobileDevice, openTossQrDialog, setupTossQrDialog } from "./toss-qr.js";
 
 let activeCategory = "all";
@@ -56,7 +56,17 @@ function renderPortfolio() {
     });
     detailLink.href = getProjectDetailHref(item);
     detailLink.hidden = false;
-    link.href = item.linkHref;
+    const storeLinks = getStoreLinks(item);
+    if (storeLinks.length) {
+      link.replaceWith(...storeLinks.map(({ label, href }) => {
+        const storeLink = link.cloneNode(true);
+        storeLink.childNodes[0].textContent = `${label.toUpperCase()} `;
+        storeLink.href = href;
+        return storeLink;
+      }));
+    } else {
+      link.href = item.linkHref;
+    }
     if (item.category === "app" && item.qrCodeUrl) {
       link.addEventListener("click", (event) => {
         if (isMobileDevice()) return;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { portfolioItems, searchPortfolio, readPortfolioSearchState, portfolioSearchParams, getProjectDetailHref } from "./portfolio-data.js";
+import { portfolioItems, getStoreLinks, searchPortfolio, readPortfolioSearchState, portfolioSearchParams, getProjectDetailHref } from "./portfolio-data.js";
 
 const ids = (query, category) => searchPortfolio(query, category).map(item => item.id);
 const gameIds = ["choi-the-salary-thief", "choi-rush-hour", "promotion-war", "ninja-choi-office-escape"];
@@ -115,6 +115,31 @@ test("finds the ninja runner by escaping, sliding, and increasing salary", () =>
   assert.equal(getProjectDetailHref(project), "project.html?id=ninja-choi-office-escape");
 });
 
+test("finds K-PIECE by travel and place-quiz needs", () => {
+  for (const query of ["K-PIECE", "케이피스", "한국 여행", "숨은 명소", "역사 퀴즈", "사진 보고 장소 맞히기", "play store"]) {
+    assert.deepEqual(ids(query), ["k-piece"], query);
+  }
+  assert.deepEqual(ids("한국 여행", "web"), []);
+  assert.equal(getProjectDetailHref(searchPortfolio("케이피스")[0]), "project.html?id=k-piece");
+});
+
+test("offers one link per published store and skips stores without a URL", () => {
+  const playstore = "https://play.google.com/store/apps/details?id=com.kpiece.app";
+  const appstore = "https://apps.apple.com/kr/app/id0000000000";
+  const stores = storeLinks => getStoreLinks({ storeLinks }).map(({ store, href }) => [store, href]);
+  assert.deepEqual(stores({ appstore: null, playstore }), [["playstore", playstore]]);
+  assert.deepEqual(stores({ appstore }), [["appstore", appstore]]);
+  assert.deepEqual(stores({ playstore, appstore }), [["appstore", appstore], ["playstore", playstore]]);
+  assert.deepEqual(getStoreLinks({}), []);
+
+  // Every item needs somewhere to go, and store apps show the stores they are on.
+  for (const item of portfolioItems) {
+    const links = getStoreLinks(item);
+    assert.ok(item.linkHref || links.length, item.id);
+    if (links.length) assert.equal(item.appPlatform, links.length > 1 ? "multiplatform" : links[0].store, item.id);
+  }
+});
+
 test("normalizes case, full-width letters, punctuation, and spacing", () => {
   assert.deepEqual(ids("  ＱＲ   스캔!  "), ["qr-pass"]);
   assert.deepEqual(ids("포스트잇출력"), ["a4-sticky-guide"]);
@@ -132,7 +157,7 @@ test("shows featured projects first and preserves category filtering", () => {
   assert.deepEqual(new Set(ids("")), new Set(portfolioItems.map(item => item.id)));
   assert.deepEqual(ids("", "web"), ["see-var", "dot", "supa-map", "pull-up-one-reps", "a4-sticky-guide", "beacon-port", "wedding-money"]);
   assert.equal(ids("", "web").length, 7);
-  assert.equal(ids("", "app").length, 5);
+  assert.equal(ids("", "app").length, 6);
   assert.equal(ids("", "lecture").length, 1);
   assert.deepEqual(ids("코딩 입문", "app"), []);
   assert.deepEqual(new Set(ids("프린트", "web")), new Set(["a4-sticky-guide", "wedding-money"]));
